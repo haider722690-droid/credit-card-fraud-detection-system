@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudShield — Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080c14;
+    --surface: #0d1220;
+    --surface2: #131927;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00e5ff;
+    --accent2: #ff3d71;
+    --accent3: #7c3aed;
+    --text: #e8edf5;
+    --muted: #6b7a99;
+    --success: #00d68f;
+    --warning: #ffaa00;
+    --grid: rgba(0,229,255,0.03);
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(130px);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+  .orb1 { width: 600px; height: 600px; background: rgba(124,58,237,0.1); top: -200px; right: -100px; }
+  .orb2 { width: 400px; height: 400px; background: rgba(0,229,255,0.06); bottom: -80px; left: -100px; animation-delay: -7s; }
+  .orb3 { width: 350px; height: 350px; background: rgba(255,61,113,0.05); top: 50%; right: 20%; animation-delay: -3s; }
+
+  @keyframes drift {
+    from { transform: translate(0, 0); }
+    to { transform: translate(25px, -25px); }
+  }
+
+  /* Header */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    background: rgba(8,12,20,0.85);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .page-indicator {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .back-btn:hover {
+    background: var(--surface2);
+    border-color: rgba(255,255,255,0.15);
+    transform: translateX(-3px);
+  }
+
+  /* Page hero */
+  .page-hero {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 50px 30px 30px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--accent);
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    margin-bottom: 10px;
+  }
+
+  .page-title .grad {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .page-desc {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    max-width: 550px;
+  }
+
+  /* Summary metrics */
+  .metrics-row {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 0 auto 10px;
+    padding: 0 30px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    animation: fadeUp 0.5s ease 0.1s both;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .metric-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(0,229,255,0.2);
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .mc1::before { background: linear-gradient(90deg, var(--accent), var(--accent3)); }
+  .mc2::before { background: linear-gradient(90deg, var(--accent2), #ff8c00); }
+  .mc3::before { background: linear-gradient(90deg, var(--success), #00b4d8); }
+  .mc4::before { background: linear-gradient(90deg, var(--accent3), var(--accent2)); }
+
+  .metric-icon {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+
+  .metric-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+
+  .mc1 .metric-value { color: var(--accent); }
+  .mc2 .metric-value { color: var(--accent2); }
+  .mc3 .metric-value { color: var(--success); }
+  .mc4 .metric-value { color: #a78bfa; }
+
+  .metric-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  /* Charts grid */
+  .charts-section {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 30px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s ease 0.2s both;
+  }
+
+  .section-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .chart-card:nth-child(1) { animation-delay: 0.1s; }
+  .chart-card:nth-child(2) { animation-delay: 0.15s; }
+  .chart-card:nth-child(3) { animation-delay: 0.2s; }
+  .chart-card:nth-child(4) { animation-delay: 0.25s; }
+  .chart-card:nth-child(5) { animation-delay: 0.3s; }
+  .chart-card:nth-child(6) { animation-delay: 0.35s; }
+
+  .chart-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(0,229,255,0.15);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,229,255,0.05);
+  }
+
+  .chart-card-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .chart-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chart-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .ci1 { background: rgba(0,229,255,0.1); }
+  .ci2 { background: rgba(255,61,113,0.1); }
+  .ci3 { background: rgba(0,214,143,0.1); }
+  .ci4 { background: rgba(124,58,237,0.1); }
+  .ci5 { background: rgba(255,170,0,0.1); }
+  .ci6 { background: rgba(0,229,255,0.1); }
+
+  .chart-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .chart-tag {
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(0,229,255,0.08);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.15);
+  }
+
+  .chart-img-wrapper {
+    padding: 0;
+    background: var(--surface2);
+    aspect-ratio: 16/9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .chart-img-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+  }
+
+  .chart-card:hover .chart-img-wrapper img {
+    transform: scale(1.03);
+  }
+
+  /* Placeholder for chart images */
+  .chart-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .chart-placeholder-icon { font-size: 36px; opacity: 0.4; }
+
+  .chart-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .chart-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* Wide card */
+  .chart-card.wide {
+    grid-column: 1 / -1;
+  }
+
+  /* Bottom CTA */
+  .bottom-cta {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 30px auto 50px;
+    padding: 0 30px;
+    text-align: center;
+    animation: fadeUp 0.5s ease 0.5s both;
+  }
+
+  .cta-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .cta-text h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .cta-text p {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 26px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none;
+    border-radius: 10px;
+    color: #080c14;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,229,255,0.3);
+  }
+
+  footer {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 11px;
+    border-top: 1px solid var(--border);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Clickable card cursor ── */
+  .chart-card {
+    cursor: pointer;
+  }
+
+  .chart-img-wrapper::after {
+    content: '🔍 Click to expand';
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    background: rgba(8,12,20,0.75);
+    color: var(--accent);
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    border: 1px solid rgba(0,229,255,0.2);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    letter-spacing: 0.5px;
+  }
+
+  .chart-img-wrapper {
+    position: relative;
+  }
+
+  .chart-card:hover .chart-img-wrapper::after {
+    opacity: 1;
+  }
+
+  /* ── Lightbox overlay ── */
+  #lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  #lightbox.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .lb-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 7, 14, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .lb-container {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 92vw;
+    max-height: 92vh;
+    transform: scale(0.92) translateY(20px);
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  #lightbox.active .lb-container {
+    transform: scale(1) translateY(0);
+  }
+
+  /* Top bar */
+  .lb-topbar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+
+  .lb-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lb-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.15);
+  }
+
+  .lb-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .lb-counter {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+
+  .lb-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+
+  .lb-close:hover {
+    background: rgba(255,61,113,0.15);
+    border-color: rgba(255,61,113,0.4);
+    color: var(--accent2);
+    transform: rotate(90deg);
+  }
+
+  /* Image area */
+  .lb-image-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .lb-nav {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+    user-select: none;
+  }
+
+  .lb-nav:hover {
+    background: rgba(0,229,255,0.1);
+    border-color: rgba(0,229,255,0.35);
+    color: var(--accent);
+    transform: scale(1.08);
+  }
+
+  .lb-nav:active { transform: scale(0.95); }
+
+  .lb-img-frame {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,229,255,0.06);
+    max-width: 80vw;
+    max-height: 72vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #lb-img {
+    max-width: 80vw;
+    max-height: 72vh;
+    width: auto;
+    height: auto;
+    display: block;
+    transition: opacity 0.2s ease;
+  }
+
+  #lb-img.switching { opacity: 0; }
+
+  /* Bottom dots */
+  .lb-dots {
+    display: flex;
+    gap: 7px;
+    margin-top: 16px;
+    align-items: center;
+  }
+
+  .lb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .lb-dot.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    width: 20px;
+    border-radius: 3px;
+  }
+
+  .lb-dot:hover:not(.active) {
+    background: rgba(0,229,255,0.3);
+  }
+
+  /* Bottom desc */
+  .lb-desc {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    <div class="logo-text">Fraud<span>Shield</span></div>
+  </div>
+  <div class="header-right">
+    <span class="page-indicator">Analytics Dashboard</span>
+    <a href="/" class="back-btn">← Back to Detection</a>
+  </div>
+</header>
+
+<!-- Page Hero -->
+<div class="page-hero">
+  <div class="hero-eyebrow">📊 Data Analysis</div>
+  <h1 class="page-title">Fraud <span class="grad">Analytics</span> Report</h1>
+  <p class="page-desc">
+    Comprehensive visualizations of transaction behavior, feature distributions, and model performance metrics from the fraud detection dataset.
+  </p>
+</div>
+
+<!-- Metrics -->
+<div class="metrics-row">
+  <div class="metric-card mc1">
+    <div class="metric-icon">🎯</div>
+    <div class="metric-value">75.2%</div>
+    <div class="metric-label">Model Accuracy</div>
+  </div>
+  <div class="metric-card mc2">
+    <div class="metric-icon">⚠️</div>
+    <div class="metric-value">0.17%</div>
+    <div class="metric-label">Fraud Rate</div>
+  </div>
+  <div class="metric-card mc3">
+    <div class="metric-icon">📈</div>
+    <div class="metric-value">284K</div>
+    <div class="metric-label">Transactions</div>
+  </div>
+  <div class="metric-card mc4">
+    <div class="metric-icon">🧬</div>
+    <div class="metric-value">30</div>
+    <div class="metric-label">PCA Features</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-section">
+
+  <div class="section-header">
+    <h2>Visualization Reports</h2>
+    <div class="section-line"></div>
+    <span style="font-size:11px; color:var(--muted); white-space:nowrap;">6 Charts</span>
+  </div>
+
+  <div class="charts-grid">
+
+    <!-- Chart 1 -->
+    <div class="chart-card" onclick="openLightbox(0)">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <div class="chart-icon ci1">📊</div>
+          <div>
+            <div class="chart-name">Transaction Distribution</div>
+          </div>
+        </div>
+        <span class="chart-tag">Class Balance</span>
+      </div>
+      <div class="chart-img-wrapper">
+        <img src="{{ url_for('static', filename='chart1.png') }}" alt="Fraud vs Normal Distribution"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div class="chart-placeholder" style="display:none">
+          <div class="chart-placeholder-icon">📊</div>
+          <span>chart1.png</span>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <p class="chart-desc">Comparison between normal and fraudulent transactions showing dataset imbalance — fraud cases are significantly rare relative to legitimate ones.</p>
+      </div>
+    </div>
+
+    <!-- Chart 2 -->
+    <div class="chart-card" onclick="openLightbox(1)">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <div class="chart-icon ci2">💰</div>
+          <div>
+            <div class="chart-name">Transaction Amount Analysis</div>
+          </div>
+        </div>
+        <span class="chart-tag">Amount</span>
+      </div>
+      <div class="chart-img-wrapper">
+        <img src="{{ url_for('static', filename='chart2.png') }}" alt="Transaction Amount"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div class="chart-placeholder" style="display:none">
+          <div class="chart-placeholder-icon">💰</div>
+          <span>chart2.png</span>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <p class="chart-desc">Identifies whether fraudulent transactions cluster at unusual amounts compared to normal activity, revealing financial behavioral patterns.</p>
+      </div>
+    </div>
+
+    <!-- Chart 3 -->
+    <div class="chart-card" onclick="openLightbox(2)">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <div class="chart-icon ci3">⏱</div>
+          <div>
+            <div class="chart-name">Time-Based Distribution</div>
+          </div>
+        </div>
+        <span class="chart-tag">Temporal</span>
+      </div>
+      <div class="chart-img-wrapper">
+        <img src="{{ url_for('static', filename='chart3.png') }}" alt="Time Distribution"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div class="chart-placeholder" style="display:none">
+          <div class="chart-placeholder-icon">⏱</div>
+          <span>chart3.png</span>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <p class="chart-desc">Shows whether fraud spikes at certain time periods, helping identify high-risk windows and temporal anomalies in transaction behavior.</p>
+      </div>
+    </div>
+
+    <!-- Chart 4 -->
+    <div class="chart-card" onclick="openLightbox(3)">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <div class="chart-icon ci4">🔗</div>
+          <div>
+            <div class="chart-name">Feature Correlation Heatmap</div>
+          </div>
+        </div>
+        <span class="chart-tag">Correlation</span>
+      </div>
+      <div class="chart-img-wrapper">
+        <img src="{{ url_for('static', filename='chart4.png') }}" alt="Feature Correlation"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div class="chart-placeholder" style="display:none">
+          <div class="chart-placeholder-icon">🔗</div>
+          <span>chart4.png</span>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <p class="chart-desc">Displays inter-feature relationships across the PCA-transformed dataset. Strong correlations help reveal which variables most influence fraud classification.</p>
+      </div>
+    </div>
+
+    <!-- Chart 5 -->
+    <div class="chart-card" onclick="openLightbox(4)">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <div class="chart-icon ci5">🧬</div>
+          <div>
+            <div class="chart-name">Feature Distribution Pattern</div>
+          </div>
+        </div>
+        <span class="chart-tag">Distribution</span>
+      </div>
+      <div class="chart-img-wrapper">
+        <img src="{{ url_for('static', filename='chart5.png') }}" alt="Feature Distribution"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div class="chart-placeholder" style="display:none">
+          <div class="chart-placeholder-icon">🧬</div>
+          <span>chart5.png</span>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <p class="chart-desc">Compares how a specific PCA feature is distributed for normal vs. fraudulent transactions, surfacing deviations that the model can learn from.</p>
+      </div>
+    </div>
+
+    <!-- Chart 6 -->
+    <div class="chart-card" onclick="openLightbox(5)">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <div class="chart-icon ci6">🔍</div>
+          <div>
+            <div class="chart-name">Fraud Detection Insights</div>
+          </div>
+        </div>
+        <span class="chart-tag">Insights</span>
+      </div>
+      <div class="chart-img-wrapper">
+        <img src="{{ url_for('static', filename='chart6.png') }}" alt="Fraud Insights"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div class="chart-placeholder" style="display:none">
+          <div class="chart-placeholder-icon">🔍</div>
+          <span>chart6.png</span>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <p class="chart-desc">Deep-dive visualization into transaction anomalies and behavior patterns that allow the model to improve recall and reduce false negatives in fraud detection.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Bottom CTA -->
+<div class="bottom-cta">
+  <div class="cta-card">
+    <div class="cta-text">
+      <h3>Ready to analyze a transaction?</h3>
+      <p>Run a real-time prediction using the fraud detection model.</p>
+    </div>
+    <a href="/" class="cta-btn">⚡ Run Fraud Detection →</a>
+  </div>
+</div>
+
+<footer>
+  FraudShield &nbsp;·&nbsp; Powered by Machine Learning &nbsp;·&nbsp; PCA Feature Analysis
+</footer>
+
+<!-- ── Lightbox ── -->
+<div id="lightbox" role="dialog" aria-modal="true">
+  <div class="lb-backdrop" onclick="closeLightbox()"></div>
+  <div class="lb-container">
+    <div class="lb-topbar">
+      <div class="lb-title-group">
+        <div class="lb-icon" id="lb-icon"></div>
+        <span class="lb-title" id="lb-title"></span>
+        <span class="lb-counter" id="lb-counter"></span>
+      </div>
+      <div class="lb-close" onclick="closeLightbox()" title="Close (Esc)">✕</div>
+    </div>
+    <div class="lb-image-row">
+      <div class="lb-nav" onclick="navigate(-1)" title="Previous (←)">&#8592;</div>
+      <div class="lb-img-frame">
+        <img id="lb-img" src="" alt="">
+      </div>
+      <div class="lb-nav" onclick="navigate(1)" title="Next (→)">&#8594;</div>
+    </div>
+    <div class="lb-dots" id="lb-dots"></div>
+    <p class="lb-desc" id="lb-desc"></p>
+  </div>
+</div>
+
+<script>
+  const charts = [
+    {
+      icon: '📊',
+      title: 'Transaction Distribution',
+      tag: 'Class Balance',
+      src: "{{ url_for('static', filename='chart1.png') }}",
+      desc: 'Comparison between normal and fraudulent transactions showing dataset imbalance — fraud cases are significantly rare relative to legitimate ones.'
+    },
+    {
+      icon: '💰',
+      title: 'Transaction Amount Analysis',
+      tag: 'Amount',
+      src: "{{ url_for('static', filename='chart2.png') }}",
+      desc: 'Identifies whether fraudulent transactions cluster at unusual amounts compared to normal activity, revealing financial behavioral patterns.'
+    },
+    {
+      icon: '⏱',
+      title: 'Time-Based Distribution',
+      tag: 'Temporal',
+      src: "{{ url_for('static', filename='chart3.png') }}",
+      desc: 'Shows whether fraud spikes at certain time periods, helping identify high-risk windows and temporal anomalies in transaction behavior.'
+    },
+    {
+      icon: '🔗',
+      title: 'Feature Correlation Heatmap',
+      tag: 'Correlation',
+      src: "{{ url_for('static', filename='chart4.png') }}",
+      desc: 'Displays inter-feature relationships across the PCA-transformed dataset. Strong correlations help reveal which variables most influence fraud classification.'
+    },
+    {
+      icon: '🧬',
+      title: 'Feature Distribution Pattern',
+      tag: 'Distribution',
+      src: "{{ url_for('static', filename='chart5.png') }}",
+      desc: 'Compares how a specific PCA feature is distributed for normal vs. fraudulent transactions, surfacing deviations that the model can learn from.'
+    },
+    {
+      icon: '🔍',
+      title: 'Fraud Detection Insights',
+      tag: 'Insights',
+      src: "{{ url_for('static', filename='chart6.png') }}",
+      desc: 'Deep-dive visualization into transaction anomalies and behavior patterns that allow the model to improve recall and reduce false negatives in fraud detection.'
+    }
+  ];
+
+  let current = 0;
+
+  const lb        = document.getElementById('lightbox');
+  const lbImg     = document.getElementById('lb-img');
+  const lbTitle   = document.getElementById('lb-title');
+  const lbIcon    = document.getElementById('lb-icon');
+  const lbCounter = document.getElementById('lb-counter');
+  const lbDesc    = document.getElementById('lb-desc');
+  const lbDots    = document.getElementById('lb-dots');
+
+  function buildDots() {
+    lbDots.innerHTML = '';
+    charts.forEach((_, i) => {
+      const d = document.createElement('div');
+      d.className = 'lb-dot' + (i === current ? ' active' : '');
+      d.onclick = (e) => { e.stopPropagation(); goTo(i); };
+      lbDots.appendChild(d);
+    });
+  }
+
+  function updateContent(idx, animate) {
+    const c = charts[idx];
+    lbTitle.textContent   = c.title;
+    lbIcon.textContent    = c.icon;
+    lbCounter.textContent = `${idx + 1} / ${charts.length}`;
+    lbDesc.textContent    = c.desc;
+    buildDots();
+
+    if (animate) {
+      lbImg.classList.add('switching');
+      setTimeout(() => {
+        lbImg.src = c.src;
+        lbImg.alt = c.title;
+        lbImg.classList.remove('switching');
+      }, 180);
+    } else {
+      lbImg.src = c.src;
+      lbImg.alt = c.title;
+    }
+  }
+
+  function openLightbox(idx) {
+    current = idx;
+    updateContent(idx, false);
+    lb.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lb.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  function goTo(idx) {
+    current = (idx + charts.length) % charts.length;
+    updateContent(current, true);
+  }
+
+  function navigate(dir) {
+    goTo(current + dir);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (!lb.classList.contains('active')) return;
+    if (e.key === 'Escape')      closeLightbox();
+    if (e.key === 'ArrowLeft')   navigate(-1);
+    if (e.key === 'ArrowRight')  navigate(1);
+  });
+</script>
+
+</body>
+</html>
